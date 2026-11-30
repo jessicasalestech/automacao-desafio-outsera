@@ -65,8 +65,9 @@ O resumo da última execução e os problemas que encontrei nos sites estão em
 Dois jobs no GitHub Actions, um para API e outro para E2E, rodando em push e pull request. Cada um salva
 o relatório como artefato.
 
-O job de E2E confere antes se o site está acessível: a loja demo usa proteção anti-bot e responde 403
-para IP de servidor. Quando isso acontece, o job avisa no log e o E2E fica para a execução local.
+O job de E2E confere antes se o site está acessível: a loja demo usa proteção anti-bot e, de vez em
+quando, responde 403 para IP de servidor. Quando isso acontece, o job avisa no log e o E2E fica para a
+execução local. Não é sempre: depende do momento em que o pipeline roda.
 
 ## Observações
 
