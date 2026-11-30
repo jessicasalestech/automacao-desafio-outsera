@@ -1,0 +1,69 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:api
+      - name: Salvar relatório
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-api
+          path: reports/html
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      # A loja demo tem proteção anti-bot e costuma bloquear acesso de servidor.
+      # Quando isso acontece, o E2E roda na minha máquina.
+      - name: Verificar acesso aos sites
+        id: acesso
+        run: |
+          if node scripts/verificar-sites.mjs; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Rodar testes E2E
+        if: steps.acesso.outputs.ok == 'true'
+        run: npm run test:e2e
+
+      - name: Aviso quando o site bloqueia o runner
+        if: steps.acesso.outputs.ok != 'true'
+        run: |
+          echo "::warning::E2E nao executado - o site demo bloqueou o acesso do runner. Rode localmente com npm run test:e2e."
+
+      - name: Salvar relatório e evidências
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-e2e
+          path: |
+            reports/html
+            test-results
